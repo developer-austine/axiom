@@ -104,7 +104,7 @@ class MathBeing(Creature):
             self._tween("open", 1.0, seconds)
             self._tween("open", 0.0, seconds)
 
-    # ---------------------------------------------------------------- glyph models
+    # glyph models
     # each returns (strokes, eyes); stroke = dict(pts, w, closed); eye = (cx, cy, rx, ry, brow_gap)
     def _m_pi(self):
         P = self.params
