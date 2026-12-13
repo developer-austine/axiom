@@ -75,7 +75,7 @@ class Creature:
         self.companions = []
         self.font = pygame.font.SysFont("arial,dejavusans,helvetica,sans", max(18, int(scale * 0.2)))
 
-    # ------------------------------------------------------------ transform
+    # transform
     def _T(self, pts):
         """Creature-local coordinates (body radius = 1, y down) -> screen pixels."""
         p = np.array(pts, float).reshape(-1, 2)
@@ -89,7 +89,7 @@ class Creature:
         yr = x * s + y * c + pv
         return np.stack([xr, yr], 1) * self.scale + self.pos + self._off
 
-    # ------------------------------------------------------------ primitives
+    # primitives
     def _poly(self, pts, color):
         ip = [(int(round(x)), int(round(y))) for x, y in self._T(pts)]
         if len(ip) >= 3:
@@ -121,7 +121,7 @@ class Creature:
         self._poly(np.vstack([centre + n * w, (centre - n * w)[::-1]]), color)
         self._stroke(centre[:11], 0.03, vein, caps=False)
 
-    # ------------------------------------------------------------ drawing
+    # drawing
     def draw(self):
         """Draw the creature in its current state (no clearing, no capture)."""
         P, pal, t = self.params, self.pal, self.t
@@ -190,7 +190,7 @@ class Creature:
             self._poly(np.vstack([top, bot[::-1]]), pal["mouth"])
         self._stroke(top, 0.045, pal["mouth"])
 
-    # ------------------------------------------------------------ bubbles
+    # bubbles
     def _draw_bubble(self):
         b = self.bubble
         if not b:
@@ -229,7 +229,7 @@ class Creature:
             if line:
                 win.screen.blit(font.render(line, True, edge), (bx + pad, by + pad + i * lh))
 
-    # ------------------------------------------------------------ per-frame life
+    # per-frame life
     def _tick(self):
         dt = 1.0 / self.win.fps
         self.t += dt
@@ -266,7 +266,7 @@ class Creature:
                 step(i / n)
             self.frame()
 
-    # ------------------------------------------------------------ public animation API
+    # public animation API
     def link(self, *others):
         """Draw these creatures together on one canvas (they animate while you animate this one)."""
         for o in others:
