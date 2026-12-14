@@ -1,8 +1,8 @@
 """
 Expected volume of the overlap of two random unit spheres that intersect.
-Run:  python sphere_solution.py              live window, nothing saved
-      python sphere_solution.py --save       saves renders/sphere_solution.mp4
-      python sphere_solution.py --save --watch   saves and shows the window (see recorder.py)
+Run:  python sphere_intersection.py              live window, nothing saved
+      python sphere_intersection.py --save       saves renders/sphere_intersection.mp4
+      python sphere_intersection.py --save --watch   saves and shows the window (see recorder.py)
 Colours are the same everywhere:  d teal | h coral | V amber | pi violet | f green
 Both spheres' surfaces inside the other sphere share ONE lens colour (amber = V).
 """
@@ -20,7 +20,8 @@ from recorder import Recorder, options
 opts = options()
 PREVIEW = opts.preview and os.environ.get("PREVIEW", "1") == "1"
 FPS = int(os.environ.get("FPS", "30"))
-SPEED = float(os.environ.get("SPEED", "1.5"))     # 1.0 = original pace, 2.0 = twice as fast
+SPEED = float(os.environ.get("SPEED", "1.3"))     # speed of the MOVING parts (camera, writing); 1.0 = slowest
+BEAT = float(os.environ.get("BEAT", "2.0"))       # seconds to pause after each step so you can explain it
 
 #  colours
 AMB, COR, TEA = (255, 190, 70), (255, 112, 112), (70, 225, 205)
@@ -84,9 +85,11 @@ LEGEND = row(TX("d  centre distance", TEA, 20), sp(26), TX("h  cap height", COR,
              TX("V  volume", AMB, 20), sp(26), TX("f  density of d", GRN, 20))
 
 
-# ================================================================ the film (~70 s, maths only)
+# the film (maths only)
+# Moving parts run at SPEED; after every step the picture holds for BEAT seconds (real time, not
+# sped up) so you have time to explain it. Want more time per step?  BEAT=3 python ... --save
 with Window(width=1280, height=720, fps=FPS, preview=PREVIEW) as win, Recorder(win, opts.save) as rec:
-    typewrite(win, "E[ volume of two overlapping unit spheres ]", fontsize=46, cps=45, hold=0.3, fade=0.2)
+    typewrite(win, "E[ volume of two overlapping unit spheres ]", fontsize=46, cps=40, hold=0.4, fade=0.2)
 
     scene = SolidScene(win, center=(990, 375), phi=66, theta=-55, distance=22, unit_px=120)
     A = scene.add_sphere("A", (0, 0, 0), 1, BLUE)
@@ -94,57 +97,54 @@ with Window(width=1280, height=720, fps=FPS, preview=PREVIEW) as win, Recorder(w
     scene.lens_on = True                       # overlap gets its own colour, shared by both spheres
     st = Stage(win, scene, speed=SPEED)
 
+    def beat(k=1.0):
+        st.wait(BEAT * k, speed=1.0)           # a pause for you to talk over
+
     #  B flies in, then we look at the overlap from every angle
     st.play(3.2, Set(B, "center", (1.3, 0, 0)), Set(scene, "theta", -40))
     ax_fn, ring_fn, read_fn = scene.show_axis(), scene.show_ring(), scene.show_readout((690, 672))
     st.play(0.5, Write("legend", LEGEND, (40, 696)))
+    beat()
     st.play(7, Set(scene, "theta", scene.theta + 360), OrbitAround(B, A, axis=(0.4, 0.3, 1), degrees=360), ease=et.linear)
     st.play(2.5, Set(scene, "phi", 108))                 # look from underneath
     st.play(2.5, Set(scene, "phi", 62), Set(scene, "theta", scene.theta + 60))
     B.center = np.array([1.3, 0.0, 0.0])
+    beat()
 
     #  Step 1: volume of the lens for centre distance d
     cap_fn = scene.show_cap_height()
-    st.play(1.7, Write("l1", E1, (40, 150)))
-    st.play(1.7, Write("l2", E2, (40, 250)))
-    st.wait(1.0)
-    st.play(1.7, Morph("l1", E3))                        # two caps: V(d) = 2 V_cap, with h substituted
-    st.wait(0.7)
-    st.play(1.7, Morph("l1", E4), Fade("l2"))
-    st.play(1.5, Write("l3", C1, (40, 330)), Set(B, "center", (0.02, 0, 0)))    # d = 0: full sphere
-    st.play(1.5, Write("l4", C2, (40, 420)), Set(B, "center", (2.0, 0, 0)))     # d = 2: just touching
+    st.play(1.7, Write("l1", E1, (40, 150))); beat()
+    st.play(1.7, Write("l2", E2, (40, 250))); beat()
+    st.play(1.7, Morph("l1", E3)); beat()                # two caps: V(d) = 2 V_cap, with h substituted
+    st.play(1.7, Morph("l1", E4), Fade("l2")); beat()
+    st.play(1.5, Write("l3", C1, (40, 330)), Set(B, "center", (0.02, 0, 0))); beat(0.7)    # d = 0: full sphere
+    st.play(1.5, Write("l4", C2, (40, 420)), Set(B, "center", (2.0, 0, 0))); beat(0.7)     # d = 2: just touching
     st.play(1.3, Set(B, "center", (1.3, 0, 0)))
 
     #  Step 2: where can B's centre be? (ball of radius 2, shells of radius d)
     st.play(0.6, Fade("l1"), Fade("l3"), Fade("l4"))
     scene.hide(cap_fn); scene.hide(ring_fn)
     ball_fn, shell_fn = scene.show_ball(2.0), scene.show_shell()
-    st.play(1.6, Write("l1", F0, (40, 150)), Set(scene, "phi", 70))
+    st.play(1.6, Write("l1", F0, (40, 150)), Set(scene, "phi", 70)); beat()
     st.play(5, OrbitAround(B, A, axis=(0.2, 0.3, 1), degrees=360), Set(scene, "theta", scene.theta + 120), ease=et.linear)
-    st.play(1.8, Write("l2", F1, (40, 280)), Set(B, "center", (0.7, 0.5, 0.4)))
-    st.play(1.8, Write("l3", F2, (40, 410)), Set(B, "center", (1.5, -0.8, -0.6)))
-    st.wait(1.0)
+    st.play(1.8, Write("l2", F1, (40, 280)), Set(B, "center", (0.7, 0.5, 0.4))); beat()
+    st.play(1.8, Write("l3", F2, (40, 410)), Set(B, "center", (1.5, -0.8, -0.6))); beat()
 
     #  Steps 3-5: set up, expand, integrate (the camera keeps drifting round)
     st.play(0.6, Fade("l1"), Fade("l2"), Fade("l3"))
     st.overlays.append(lambda stage: setattr(scene, "theta", scene.theta + 0.2))
     scene.hide(ball_fn); scene.hide(shell_fn)
-    st.play(1.6, Write("l1", G1, (40, 150)), Set(B, "center", (1.3, 0, 0)))
-    st.wait(0.6)
-    st.play(1.7, Morph("l1", G2))
-    st.wait(0.6)
-    st.play(1.8, Morph("l1", G3))
-    st.wait(0.6)
-    st.play(1.4, Write("h1", H1, (40, 270)))
-    st.play(1.4, Write("h2", H2, (40, 360)))
-    st.play(1.4, Write("h3", H3, (40, 450)))
-    st.wait(1.0)
+    st.play(1.6, Write("l1", G1, (40, 150)), Set(B, "center", (1.3, 0, 0))); beat()
+    st.play(1.7, Morph("l1", G2)); beat()
+    st.play(1.8, Morph("l1", G3)); beat()
+    st.play(1.4, Write("h1", H1, (40, 270))); beat(0.75)
+    st.play(1.4, Write("h2", H2, (40, 360))); beat(0.75)
+    st.play(1.4, Write("h3", H3, (40, 450))); beat()
     st.play(0.6, Fade("h1"), Fade("h2"), Fade("h3"))
-    st.play(1.6, Write("i1", I1, (40, 290)))
-    st.play(1.8, Write("i2", I2, (40, 390)))
-    st.play(1.6, Write("i3", I3, (40, 490)))
-    st.wait(1.0)
+    st.play(1.6, Write("i1", I1, (40, 290))); beat()
+    st.play(1.8, Write("i2", I2, (40, 390))); beat()
+    st.play(1.6, Write("i3", I3, (40, 490))); beat()
     st.play(2.0, Write("j", J, (40, 610)))               # the answer: pi/6
-    st.wait(3.0)
-    rec.stop()                                          # write the video file now
-    win.wait()                                          # live window stays open (preview only)
+    beat(1.5)
+    rec.stop()                                           # write the video file now
+    win.wait()                                           # live window stays open (preview only)

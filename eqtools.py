@@ -1,21 +1,7 @@
 """
 eqtools.py - colored LaTeX-style equations + a Stage that animates them.
 
-Equations are typeset with matplotlib's built-in math renderer (no LaTeX install needed).
-Each piece ("token") is its own colour, so every symbol can have its own colour, and tokens
-with the same key glide to their new place when you Morph one equation into another.
-
-    from eqtools import *
-    d = lambda: T("d", TEA, key="d")
-    eq = row(T("V", AMB, "V"), op("="), frac(row(T(r"\\pi", VIO), d()), T("3", GRY)))
-
-    stage = Stage(win, scene)                       # scene = anything with .render() (or None)
-    stage.play(1.0, Write("l1", eq, (40, 150)))     # write it on
-    stage.play(1.0, Morph("l1", other_eq))          # matching keys glide, the rest cross-fade
-    stage.play(0.5, Fade("l1"))
-
 Positions are (x of the left edge, y of the text baseline); use anchor="center" to centre.
-
 """
 import base64
 import math
@@ -265,11 +251,11 @@ class Stage:
             fn(self)
         self.win.capture()
 
-    def play(self, seconds=1.0, *actions, ease=smooth):
-        """Run actions together for `seconds`, one rendered frame at a time."""
+    def play(self, seconds=1.0, *actions, ease=smooth, speed=None):
+        """Run actions together for `seconds` (divided by the stage speed, or by `speed` if given)."""
         for a in actions:
             a.begin(self)
-        n = max(1, round(seconds / self.speed * self.win.fps))
+        n = max(1, round(seconds / (speed or self.speed) * self.win.fps))
         for i in range(1, n + 1):
             e = ease(i / n)
             for a in actions:
@@ -278,8 +264,9 @@ class Stage:
         for a in actions:
             a.end(self)
 
-    def wait(self, seconds=1.0):
-        self.play(seconds)
+    def wait(self, seconds=1.0, speed=None):
+        """Hold the frame. speed=1.0 makes it a real-time pause that ignores the stage speed."""
+        self.play(seconds, speed=speed)
 
 
 class Set:
