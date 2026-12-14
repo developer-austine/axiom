@@ -1,6 +1,8 @@
 """
 Expected volume of the overlap of two random unit spheres that intersect.
-Run:  python sphere_solution.py      (opens the live window; no video is written)
+Run:  python sphere_solution.py              live window, nothing saved
+      python sphere_solution.py --save       saves renders/sphere_solution.mp4
+      python sphere_solution.py --save --watch   saves and shows the window (see recorder.py)
 Colours are the same everywhere:  d teal | h coral | V amber | pi violet | f green
 Both spheres' surfaces inside the other sphere share ONE lens colour (amber = V).
 """
@@ -10,18 +12,22 @@ import numpy as np
 from load_canva.window import Window
 from manim_default_exports import typewrite
 import eqtools as et
-from eqtools import (T, TX, row, frac, op, sp, Stage, Write, Morph, Fade, Move, Set, Tint, GRY, WHT)
-from solids import SolidScene, OrbitAround, MonteCarlo
+from eqtools import T, TX, row, frac, op, sp, Stage, Write, Morph, Fade, Set, GRY
+from solids import SolidScene, OrbitAround
 
-PREVIEW = os.environ.get("PREVIEW", "1") == "1"
+from recorder import Recorder, options
+
+opts = options()
+PREVIEW = opts.preview and os.environ.get("PREVIEW", "1") == "1"
 FPS = int(os.environ.get("FPS", "30"))
+SPEED = float(os.environ.get("SPEED", "1.5"))     # 1.0 = original pace, 2.0 = twice as fast
 
-# colours
+#  colours
 AMB, COR, TEA = (255, 190, 70), (255, 112, 112), (70, 225, 205)
 VIO, GRN = (184, 140, 255), (110, 235, 140)
 BLUE, ROSE = (95, 160, 255), (255, 125, 170)        # the two spheres
 
-# symbol builders
+#  symbol builders
 et.set_font_size(30)
 n = lambda s: T(s, GRY)
 d_ = lambda k="d": T("d", TEA, k)
@@ -43,21 +49,20 @@ p4d = lambda: par(n("4"), plus(), d_())
 m2d = lambda: sq(n("2"), minus(), d_())
 dp = lambda k: T("d^{%d}" % k, TEA, "d%d" % k)
 
-# the equations
+#  the equations
 E1 = row(T("V_{cap}", AMB, "V"), eq(), frac(row(pi_(), T("h^{2}", COR, "h2")), n("3")), par(n("3"), minus(), h_()))
 E2 = row(h_(), eq("eq2"), n("1"), minus(), frac(d_(), n("2")), eq("eq3"), frac(row(n("2"), minus(), d_()), n("2")))
 E3 = row(Vd(), eq(), n("2"), dot(), frac(pi_(), n("3")), dot(), frac(m2d(), n("4")), dot(), frac(row(n("4"), plus(), d_()), n("2")))
 E4 = row(Vd(), eq(), frac(row(pi_(), p4d(), m2d()), n("12")))
 C1 = row(V_(), n("("), T("0", TEA, "d"), n(")"), eq(), frac(row(pi_(), n(r"\cdot 4\cdot 4")), n("12")), eq(),
-         frac(row(n("4"), pi_()), n("3")), sp(18), TX("the full sphere", GRN, 22))
+         frac(row(n("4"), pi_()), n("3")))
 C2 = row(V_(), n("("), T("2", TEA, "d"), n(")"), eq(), frac(row(pi_(), n(r"\cdot 6\cdot 0")), n("12")), eq(),
-         T("0", AMB), sp(18), TX("they just touch", GRN, 22))
+         T("0", AMB))
 
-F0 = row(TX("ball", GRY, 24), eq(), frac(n("4"), n("3")), pi_(), n(r"\,2^{3}"), eq(), frac(row(n("32"), pi_()), n("3")))
+F0 = row(T(r"V_{ball}", GRY), eq(), frac(n("4"), n("3")), pi_(), n(r"\,2^{3}"), eq(), frac(row(n("32"), pi_()), n("3")))
 F1 = row(fd(), eq(), frac(row(n("4"), pi_(), d2(), dd()), frac(row(n("32"), pi_()), n("3"))), eq(),
          frac(row(n("3"), d2()), n("8")))
-F2 = row(INT(), frac(row(n("3"), d2()), n("8")), dd(), eq(), frac(n("1"), n("8")), dot(), n("8"), eq(), n("1"),
-         sp(10), T(r"\checkmark", GRN))
+F2 = row(INT(), frac(row(n("3"), d2()), n("8")), dd(), eq(), frac(n("1"), n("8")), dot(), n("8"), eq(), n("1"))
 
 G1 = row(EV(), eq("eqG"), INT(), Vd(), fd(), dd())
 G2 = row(EV(), eq("eqG"), INT(), frac(row(pi_(), p4d(), m2d()), n("12")), dot(), frac(row(n("3"), d2()), n("8")), dd())
@@ -79,102 +84,67 @@ LEGEND = row(TX("d  centre distance", TEA, 20), sp(26), TX("h  cap height", COR,
              TX("V  volume", AMB, 20), sp(26), TX("f  density of d", GRN, 20))
 
 
-def caption(text, size=26):
-    return TX(text, WHT, size)
-
-
-# the film
-with Window(width=1280, height=720, fps=FPS, preview=PREVIEW) as win:
-    typewrite(win, "E[ volume of two overlapping unit spheres ]", fontsize=46, cps=22, hold=0.9, fade=0.4)
+# ================================================================ the film (~70 s, maths only)
+with Window(width=1280, height=720, fps=FPS, preview=PREVIEW) as win, Recorder(win, opts.save) as rec:
+    typewrite(win, "E[ volume of two overlapping unit spheres ]", fontsize=46, cps=45, hold=0.3, fade=0.2)
 
     scene = SolidScene(win, center=(990, 375), phi=66, theta=-55, distance=22, unit_px=120)
     A = scene.add_sphere("A", (0, 0, 0), 1, BLUE)
     B = scene.add_sphere("B", (4.2, 0, 0), 1, ROSE)
     scene.lens_on = True                       # overlap gets its own colour, shared by both spheres
-    st = Stage(win, scene)
+    st = Stage(win, scene, speed=SPEED)
 
-    def clear(*names):
-        st.play(0.6, *[Fade(nm) for nm in names])
-
-    # the question, B flies in, then we look at it from every angle
-    st.play(0.8, Write("cap", caption("Two unit spheres, placed at random, that overlap."), (40, 52)))
-    st.play(0.8, Write("cap2", TX("What is the expected volume of the overlap?", GRY, 22), (40, 88)))
-    st.play(3.5, Set(B, "center", (1.3, 0, 0)), Set(scene, "theta", -40))
+    #  B flies in, then we look at the overlap from every angle
+    st.play(3.2, Set(B, "center", (1.3, 0, 0)), Set(scene, "theta", -40))
     ax_fn, ring_fn, read_fn = scene.show_axis(), scene.show_ring(), scene.show_readout((690, 672))
-    st.wait(0.6)
+    st.play(0.5, Write("legend", LEGEND, (40, 696)))
     st.play(7, Set(scene, "theta", scene.theta + 360), OrbitAround(B, A, axis=(0.4, 0.3, 1), degrees=360), ease=et.linear)
-    st.play(3, Set(scene, "phi", 108))              # look from underneath
-    st.play(3, Set(scene, "phi", 62), Set(scene, "theta", scene.theta + 60))
+    st.play(2.5, Set(scene, "phi", 108))                 # look from underneath
+    st.play(2.5, Set(scene, "phi", 62), Set(scene, "theta", scene.theta + 60))
     B.center = np.array([1.3, 0.0, 0.0])
-    st.play(0.6, Write("legend", LEGEND, (40, 696)))
 
-    # Step 1: volume of the lens for a given d
-    clear("cap", "cap2")
-    st.play(0.8, Write("cap", caption("Step 1 · volume of the lens for centre distance d"), (40, 52)))
+    #  Step 1: volume of the lens for centre distance d
     cap_fn = scene.show_cap_height()
-    st.play(1.6, Write("l1", E1, (40, 170)))
-    st.play(1.6, Write("l2", E2, (40, 270)))
+    st.play(1.7, Write("l1", E1, (40, 150)))
+    st.play(1.7, Write("l2", E2, (40, 250)))
     st.wait(1.0)
-    st.play(1.6, Morph("l1", E3))                   # two caps: V(d) = 2 * V_cap with h substituted
-    st.wait(0.8)
-    st.play(1.6, Morph("l1", E4), Fade("l2"))
-    st.wait(0.6)
-    st.play(1.4, Write("l3", C1, (40, 330)), Set(B, "center", (0.02, 0, 0)))     # d = 0: full sphere
-    st.wait(0.5)
-    st.play(1.4, Write("l4", C2, (40, 420)), Set(B, "center", (2.0, 0, 0)))      # d = 2: just touching
-    st.wait(0.5)
-    st.play(1.6, Set(B, "center", (1.3, 0, 0)))
+    st.play(1.7, Morph("l1", E3))                        # two caps: V(d) = 2 V_cap, with h substituted
+    st.wait(0.7)
+    st.play(1.7, Morph("l1", E4), Fade("l2"))
+    st.play(1.5, Write("l3", C1, (40, 330)), Set(B, "center", (0.02, 0, 0)))    # d = 0: full sphere
+    st.play(1.5, Write("l4", C2, (40, 420)), Set(B, "center", (2.0, 0, 0)))     # d = 2: just touching
+    st.play(1.3, Set(B, "center", (1.3, 0, 0)))
 
-    # Step 2: where can B be?
-    clear("l1", "l3", "l4", "cap")
+    #  Step 2: where can B's centre be? (ball of radius 2, shells of radius d)
+    st.play(0.6, Fade("l1"), Fade("l3"), Fade("l4"))
     scene.hide(cap_fn); scene.hide(ring_fn)
-    st.play(0.8, Write("cap", caption("Step 2 · B's centre is uniform in a ball of radius 2 around A"), (40, 52)))
     ball_fn, shell_fn = scene.show_ball(2.0), scene.show_shell()
-    st.play(1.4, Write("l1", F0, (40, 170)), Set(scene, "phi", 70))
+    st.play(1.6, Write("l1", F0, (40, 150)), Set(scene, "phi", 70))
     st.play(5, OrbitAround(B, A, axis=(0.2, 0.3, 1), degrees=360), Set(scene, "theta", scene.theta + 120), ease=et.linear)
-    st.play(1.8, Write("l2", F1, (40, 300)), Set(B, "center", (0.7, 0.5, 0.4)))
-    st.play(1.8, Write("l3", F2, (40, 430)), Set(B, "center", (1.5, -0.8, -0.6)))
+    st.play(1.8, Write("l2", F1, (40, 280)), Set(B, "center", (0.7, 0.5, 0.4)))
+    st.play(1.8, Write("l3", F2, (40, 410)), Set(B, "center", (1.5, -0.8, -0.6)))
     st.wait(1.0)
 
-    # Steps 3-5: set up, expand, integrate (camera keeps drifting round)
-    clear("l1", "l2", "l3", "cap")
-    drift = lambda stage: setattr(scene, "theta", scene.theta + 0.2)
-    st.overlays.append(drift)
+    #  Steps 3-5: set up, expand, integrate (the camera keeps drifting round)
+    st.play(0.6, Fade("l1"), Fade("l2"), Fade("l3"))
+    st.overlays.append(lambda stage: setattr(scene, "theta", scene.theta + 0.2))
     scene.hide(ball_fn); scene.hide(shell_fn)
-    st.play(0.8, Write("cap", caption("Step 3 · set up the expectation"), (40, 52)), Set(B, "center", (1.3, 0, 0)))
-    st.play(1.6, Write("l1", G1, (40, 170)))
+    st.play(1.6, Write("l1", G1, (40, 150)), Set(B, "center", (1.3, 0, 0)))
     st.wait(0.6)
-    st.play(1.6, Morph("l1", G2))
+    st.play(1.7, Morph("l1", G2))
     st.wait(0.6)
     st.play(1.8, Morph("l1", G3))
     st.wait(0.6)
-    st.play(0.6, Fade("cap"))
-    st.play(0.8, Write("cap", caption("Step 4 · expand the polynomial"), (40, 52)))
-    st.play(1.5, Write("h1", H1, (40, 290)))
-    st.play(1.5, Write("h2", H2, (40, 380)))
-    st.play(1.5, Write("h3", H3, (40, 470)))
+    st.play(1.4, Write("h1", H1, (40, 270)))
+    st.play(1.4, Write("h2", H2, (40, 360)))
+    st.play(1.4, Write("h3", H3, (40, 450)))
     st.wait(1.0)
-    clear("h1", "h2", "h3", "cap")
-    st.play(0.8, Write("cap", caption("Step 5 · integrate"), (40, 52)))
-    st.play(1.6, Write("i1", I1, (40, 300)))
-    st.play(1.8, Write("i2", I2, (40, 400)))
-    st.play(1.6, Write("i3", I3, (40, 500)))
+    st.play(0.6, Fade("h1"), Fade("h2"), Fade("h3"))
+    st.play(1.6, Write("i1", I1, (40, 290)))
+    st.play(1.8, Write("i2", I2, (40, 390)))
+    st.play(1.6, Write("i3", I3, (40, 490)))
     st.wait(1.0)
-
-    # Step 6: finish, then check by random sampling
-    clear("cap")
-    st.play(0.8, Write("cap", caption("Step 6 · finish"), (40, 52)))
-    st.play(1.8, Write("j", J, (40, 610)))
-    st.play(0.8, Tint("j", "pi", AMB, 1.0))
-    st.wait(0.8)
-    clear("l1", "i1", "i2", "i3")
-    st.overlays.remove(drift)
-    scene.hide(ax_fn); scene.hide(read_fn)
-    st.play(0.8, Fade("cap"), Move("j", (40, 200)), Set(scene, "phi", 70))
-    st.play(0.8, Write("cap", caption("Check: sample random sphere pairs and average the overlap volume"), (40, 52)))
-    ball_fn = scene.show_ball(2.0)
-    mc = MonteCarlo(scene, total=20000)
-    st.play(5, Set(mc, "n", 40), ease=et.linear)
-    st.play(8, Set(mc, "n", 20000), Set(scene, "theta", scene.theta + 100))
-    st.wait(2.5)
-    win.wait()
+    st.play(2.0, Write("j", J, (40, 610)))               # the answer: pi/6
+    st.wait(3.0)
+    rec.stop()                                          # write the video file now
+    win.wait()                                          # live window stays open (preview only)

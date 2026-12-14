@@ -48,7 +48,7 @@ class Sphere:
 
 
 class SolidScene(Scene3D):
-    def __init__(self, window, center=None, mesh=(28, 56), **kw):
+    def __init__(self, window, center=None, mesh=(48, 96), **kw):
         super().__init__(window, **kw)
         self.center = np.array(center if center is not None else (window.width / 2, window.height / 2), float)
         self.spheres, self.dynamic = {}, []
@@ -57,7 +57,7 @@ class SolidScene(Scene3D):
         self.light = L / np.linalg.norm(L)
         self._mesh = _unit_mesh(*mesh)
 
-    #  projection about a shifted screen centre
+    # projection about a shifted screen centre
     def project(self, P):
         P = np.atleast_2d(np.asarray(P, float))
         C, r, u, f = self._camera()
@@ -66,7 +66,7 @@ class SolidScene(Scene3D):
         s = self.focal / np.maximum(zc, 1e-6) if self.perspective else np.full_like(zc, self.focal / self.distance)
         return np.stack([self.center[0] + xc * s, self.center[1] - yc * s], 1), zc
 
-    #  spheres
+    # spheres
     def add_sphere(self, name, center=(0, 0, 0), radius=1.0, color=(95, 160, 255), alpha=0.38):
         self.spheres[name] = Sphere(center, radius, color, alpha)
         return self.spheres[name]
@@ -114,7 +114,7 @@ class SolidScene(Scene3D):
         for k in order.tolist():
             gfxdraw.filled_polygon(scr, P[k], (C[k][0], C[k][1], C[k][2], A[k]))
 
-    #  helpers for overlays
+    # helpers for overlays
     def _line(self, pts, color, width=2):
         self._draw_lines({"lines": [np.asarray(pts, float)], "color": color, "width": width})
 
