@@ -230,7 +230,7 @@ class Scene3D:
         del roi, view                                                   # release the surface lock
 
     def render(self):
-        """Draw every object from the current camera onto the window (no capture)."""
+        """Draw every object from the current camera onto the window."""
         self.win.clear()
         for o in self.objects:
             k = o["kind"]
