@@ -16,9 +16,6 @@ with the same key glide to their new place when you Morph one equation into anot
 
 Positions are (x of the left edge, y of the text baseline); use anchor="center" to centre.
 
-NOTE ON MATHPIX: Mathpix is an OCR service (image -> LaTeX). It cannot render equations, so it is
-not used for drawing. `mathpix_to_latex()` below is optional: it turns a photo/screenshot of an
-equation into LaTeX source you can paste into T(...). It needs your own API keys.
 """
 import base64
 import math
@@ -67,7 +64,7 @@ def _font(size):
     return _fonts[size]
 
 
-# leaves & layouts
+#  leaves & layouts
 class Leaf:
     """One coloured piece: a bit of LaTeX, a plain-text string, or a solid rectangle."""
 
@@ -149,7 +146,7 @@ def _wrap(leaf):
     return Layout(leaf.w, leaf.asc, max(leaf.desc, 0), [(leaf, 0, 0)])
 
 
-# building blocks
+#  building blocks
 def T(latex, color=GRY, key=None, scale=1.0):
     """A piece of LaTeX (math mode) in one colour. `key` lets it glide during a Morph."""
     return _wrap(Leaf("tex", latex, color, FS * scale, key))
@@ -199,7 +196,7 @@ def lower(layout, px):
     return Layout(layout.w, layout.asc - px, layout.desc + px, layout.shifted(0, px))
 
 
-# morphing
+#  morphing
 def draw_morph(win, A, B, e, posA, posB, anchorA="left", anchorB="left", alpha=1.0):
     """Draw A turning into B at progress e (0..1)."""
     ia, ib = A.placed(posA, anchorA), B.placed(posB, anchorB)
@@ -239,7 +236,7 @@ def lb_kind(leaf):
     return leaf.kind
 
 
-# stage + actions
+#  stage + actions
 class Item:
     def __init__(self, eq, pos, anchor):
         self.eq, self.pos, self.anchor = eq, np.array(pos, float), anchor
@@ -249,8 +246,9 @@ class Item:
 class Stage:
     """Draws the 3D scene (optional) plus equations on top, one frame at a time."""
 
-    def __init__(self, win, scene=None):
-        self.win, self.scene, self.items, self.overlays = win, scene, {}, []
+    def __init__(self, win, scene=None, speed=1.0):
+        """speed > 1 plays everything faster (2.0 = twice as fast); every play()/wait() is divided by it."""
+        self.win, self.scene, self.items, self.overlays, self.speed = win, scene, {}, [], speed
 
     def frame(self):
         if self.scene is not None:
@@ -271,7 +269,7 @@ class Stage:
         """Run actions together for `seconds`, one rendered frame at a time."""
         for a in actions:
             a.begin(self)
-        n = max(1, round(seconds * self.win.fps))
+        n = max(1, round(seconds / self.speed * self.win.fps))
         for i in range(1, n + 1):
             e = ease(i / n)
             for a in actions:
@@ -400,6 +398,8 @@ class Tint:
         if self.amount <= 0:
             st.items[self.name].tint.pop(self.key, None)
 
+
+#  optional: Mathpix OCR
 def mathpix_to_latex(image_path, app_id=None, app_key=None):
     """Image of an equation -> LaTeX string via the Mathpix OCR API (needs your own keys).
     Set MATHPIX_APP_ID / MATHPIX_APP_KEY in your environment. Not used by the animation itself."""
